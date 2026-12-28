@@ -181,6 +181,25 @@ namespace FairyGUI
         /// <summary>
         /// 
         /// </summary>
+        /// <summary>
+        /// 尺寸是否待修正。
+        /// </summary>
+        public bool sizeDirty;
+
+        /// <summary>
+        /// 修正所有关联目标的尺寸。
+        /// </summary>
+        public void EnsureRelationsSizeCorrect()
+        {
+            if (_items.Count == 0)
+                return;
+
+            sizeDirty = false;
+            int length = _items.Count;
+            for (int i = 0; i < length; i++)
+                _items[i].target.EnsureSizeCorrect();
+        }
+
         public bool isEmpty
         {
             get

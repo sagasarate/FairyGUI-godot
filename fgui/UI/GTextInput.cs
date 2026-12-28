@@ -65,6 +65,23 @@ namespace FairyGUI
             set { inputTextField.displayAsPassword = value; }
         }
 
+        /// <summary>
+        /// 密码输入（对应 Laya 版 GTextInput.password）。
+        /// </summary>
+        public bool password
+        {
+            get { return inputTextField.displayAsPassword; }
+            set { inputTextField.displayAsPassword = value; }
+        }
+
+        /// <summary>
+        /// 底层输入控件（对应 Laya 版 GTextInput.nativeInput）。
+        /// </summary>
+        public InputTextField nativeInput
+        {
+            get { return inputTextField; }
+        }
+
         public int caretPosition
         {
             get { return inputTextField.caretPosition; }

@@ -457,6 +457,127 @@ namespace FairyGUI
             onClick.Add(__click);
         }
 
+        /// <summary>
+        /// 纯代码创建下拉框后调用：绑定按钮控制器/标题/图标与下拉框内容。
+        /// 对应 Laya 版 fgui 的 GComboBox.initExtension。
+        /// </summary>
+        public bool InitializeExtension(GComponent dropDown, bool isDeaf = false)
+        {
+            _buttonController = GetController("button");
+            _titleObject = GetChild("title");
+            _iconObject = GetChild("icon");
+            if (dropdown != null && dropdown != dropDown)
+                dropdown.Dispose();
+            dropdown = dropDown;
+            if (dropdown == null)
+                return false;
+            dropdown.name = "this._dropdownObject";
+            _list = dropdown.GetChild("list") as GList;
+            if (_list == null)
+                return false;
+
+            _list.AddRelation(dropdown, RelationType.Width);
+            _list.RemoveRelation(dropdown, RelationType.Height);
+
+            dropdown.AddRelation(_list, RelationType.Height);
+            dropdown.RemoveRelation(_list, RelationType.Width);
+
+            if (!isDeaf)
+            {
+                _list.onClickItem.Add(__clickItem);
+                onRollOver.Add(__rollover);
+                onRollOut.Add(__rollout);
+                onTouchBegin.Add(__touchBegin);
+                onTouchEnd.Add(__touchEnd);
+                onClick.Add(__click);
+            }
+
+            return true;
+        }
+
+        public override void DisposeExtension()
+        {
+            if (_titleObject != null)
+            {
+                _titleObject.Dispose();
+                _titleObject = null;
+            }
+            if (_iconObject != null)
+            {
+                _iconObject.Dispose();
+                _iconObject = null;
+            }
+            if (_list != null)
+            {
+                _list.Dispose();
+                _list = null;
+            }
+            if (_buttonController != null)
+            {
+                _buttonController.Dispose();
+                _buttonController = null;
+            }
+            if (_selectionController != null)
+            {
+                _selectionController.Dispose();
+                _selectionController = null;
+            }
+        }
+
+        public override object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    return this.titleColor;
+                case ObjectPropID.OutlineColor:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            return tf.strokeColor;
+                        else
+                            return Colors.Black;
+                    }
+                case ObjectPropID.FontSize:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            return tf.fontSize;
+                        else
+                            return 0;
+                    }
+                default:
+                    return base.GetProp(index);
+            }
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    this.titleColor = (Color)value;
+                    break;
+                case ObjectPropID.OutlineColor:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            tf.strokeColor = (Color)value;
+                    }
+                    break;
+                case ObjectPropID.FontSize:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            tf.fontSize = (int)value;
+                    }
+                    break;
+                default:
+                    base.SetProp(index, value);
+                    break;
+            }
+        }
+
         override public void Setup_AfterAdd(ByteBuffer buffer, int beginPos)
         {
             base.Setup_AfterAdd(buffer, beginPos);

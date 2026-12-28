@@ -484,6 +484,45 @@ namespace FairyGUI
                 UpdateLayout();
         }
 
+        public override object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    return this.color;
+                case ObjectPropID.Playing:
+                    return this.playing;
+                case ObjectPropID.Frame:
+                    return this.frame;
+                case ObjectPropID.TimeScale:
+                    return 1;
+                default:
+                    return base.GetProp(index);
+            }
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    this.color = (Color)value;
+                    break;
+                case ObjectPropID.Playing:
+                    this.playing = (bool)value;
+                    break;
+                case ObjectPropID.Frame:
+                    this.frame = (int)value;
+                    break;
+                case ObjectPropID.TimeScale:
+                case ObjectPropID.DeltaTime:
+                    break;
+                default:
+                    base.SetProp(index, value);
+                    break;
+            }
+        }
+
         override public void Setup_BeforeAdd(ByteBuffer buffer, int beginPos)
         {
             base.Setup_BeforeAdd(buffer, beginPos);

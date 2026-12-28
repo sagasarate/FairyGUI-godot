@@ -239,7 +239,12 @@ namespace FairyGUI
             if (node._cell == null)
                 CreateCell(node);
 
+            if (node._cell == null)
+                return; // cell 创建失败（模板资源缺失）时跳过渲染
+
             int index = GetInsertIndexForNode(node);
+            if (node.cell == null)
+                return;
             AddChildAt(node.cell, index);
             if (treeNodeRender != null)
                 treeNodeRender(node, node._cell);
@@ -258,12 +263,15 @@ namespace FairyGUI
             GTreeNode prevNode = node.GetPrevSibling();
             if (prevNode == null)
                 prevNode = node.parent;
-            int insertIndex = GetChildIndex(prevNode.cell) + 1;
+            int insertIndex = prevNode?.cell != null ? GetChildIndex(prevNode.cell) + 1 : 0;
             int myLevel = node.level;
             int cnt = this.numChildren;
             for (int i = insertIndex; i < cnt; i++)
             {
-                GTreeNode testNode = GetChildAt(i)._treeNode;
+                GObject cell = GetChildAt(i);
+                GTreeNode testNode = cell != null ? cell._treeNode : null;
+                if (testNode == null)
+                    continue;
                 if (testNode.level <= myLevel)
                     break;
 

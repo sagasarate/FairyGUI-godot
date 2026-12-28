@@ -22,6 +22,14 @@ namespace FairyGUI
             displayObject = _content;
         }
 
+        /// <summary>
+        /// 底层图片显示对象（对应 Laya 版 GImage.image）。
+        /// </summary>
+        public NImage image
+        {
+            get { return _content; }
+        }
+
         public Color color
         {
             get { return _content.color; }
@@ -89,6 +97,22 @@ namespace FairyGUI
                 initHeight = sourceHeight;
                 _content.texture = value;
             }
+        }
+
+        public override object GetProp(int index)
+        {
+            if ((ObjectPropID)index == ObjectPropID.Color)
+                return this.color;
+            else
+                return base.GetProp(index);
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            if ((ObjectPropID)index == ObjectPropID.Color)
+                this.color = (Color)value;
+            else
+                base.SetProp(index, value);
         }
 
         override public void ConstructFromResource()

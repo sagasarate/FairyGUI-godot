@@ -54,7 +54,24 @@ namespace FairyGUI
         }
 
         /// <summary>
-        /// 
+        /// 直接向池中放入一个对象（对应 Laya 版 GObjectPool.addObject）。
+        /// </summary>
+        public void AddObject(string url, GObject obj)
+        {
+            if (url == null)
+                return;
+
+            Queue<GObject> arr;
+            if (!_pool.TryGetValue(url, out arr))
+            {
+                arr = new Queue<GObject>();
+                _pool.Add(url, arr);
+            }
+            arr.Enqueue(obj);
+        }
+
+        /// <summary>
+        ///
         /// </summary>
         /// <param name="url"></param>
         /// <returns></returns>

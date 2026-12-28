@@ -115,7 +115,24 @@ namespace FairyGUI
         }
 
         /// <summary>
-        /// 
+        /// 当前帧已播放时间。
+        /// </summary>
+        public float frameElapsed
+        {
+            get { return _frameElapsed; }
+            set { _frameElapsed = value; }
+        }
+
+        /// <summary>
+        /// 总帧数。
+        /// </summary>
+        public int frameCount
+        {
+            get { return _frameCount; }
+        }
+
+        /// <summary>
+        ///
         /// </summary>
         public bool playing
         {

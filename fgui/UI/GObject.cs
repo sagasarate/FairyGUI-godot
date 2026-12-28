@@ -10,7 +10,7 @@ namespace FairyGUI
         /// GObject的id，仅作为内部使用。与name不同，id值是不会相同的。
         /// id is for internal use only.
         /// </summary>
-        public string id { get; private set; }
+        public string id { get; set; }
 
         /// <summary>
         /// Name of the object.
@@ -181,6 +181,29 @@ namespace FairyGUI
             Dispose();
         }
 
+        /// <summary>
+        /// 开始构建（构建期间不更新齿轮）。
+        /// </summary>
+        public virtual void StartBuild()
+        {
+            underConstruct = true;
+        }
+
+        /// <summary>
+        /// 结束构建。
+        /// </summary>
+        public virtual void FinishBuild()
+        {
+            underConstruct = false;
+        }
+
+        /// <summary>
+        /// 实现尺寸修正（默认空实现，子类可覆写）。
+        /// </summary>
+        public virtual void EnsureSizeCorrect()
+        {
+        }
+
         public EventListener onClick
         {
             get { return _onClick ?? (_onClick = new EventListener(this, "onClick")); }
@@ -228,6 +251,23 @@ namespace FairyGUI
         public EventListener onClickLink
         {
             get { return _onClickLink ?? (_onClickLink = new EventListener(this, "onClickLink")); }
+        }
+
+        /// <summary>
+        /// 清除点击事件监听。
+        /// </summary>
+        public void ClearClick()
+        {
+            if (_onClick != null)
+                _onClick.Clear();
+        }
+
+        /// <summary>
+        /// 是否有点击事件监听。
+        /// </summary>
+        public bool HasClickListener()
+        {
+            return (_onClick != null && !_onClick.isEmpty) || (_onRightClick != null && !_onRightClick.isEmpty);
         }
         public EventListener onPositionChanged
         {
@@ -540,6 +580,42 @@ namespace FairyGUI
         }
 
         /// <summary>
+        /// x 坐标（忽略锚点偏移）。
+        /// </summary>
+        public float noPivotX
+        {
+            get
+            {
+                return pivotAsAnchor ? (_x - _pivotX * this.actualWidth) : _x;
+            }
+            set
+            {
+                if (pivotAsAnchor)
+                    SetXY(value + _pivotX * this.actualWidth, _y);
+                else
+                    SetXY(value, _y);
+            }
+        }
+
+        /// <summary>
+        /// y 坐标（忽略锚点偏移）。
+        /// </summary>
+        public float noPivotY
+        {
+            get
+            {
+                return pivotAsAnchor ? (_y - _pivotY * this.actualHeight) : _y;
+            }
+            set
+            {
+                if (pivotAsAnchor)
+                    SetXY(_x, value + _pivotY * this.actualHeight);
+                else
+                    SetXY(_x, value);
+            }
+        }
+
+        /// <summary>
         /// The horizontal scale factor. '1' means no scale, cannt be negative.
         /// </summary>
         public float scaleX
@@ -635,6 +711,14 @@ namespace FairyGUI
                     displayObject.skewY = Mathf.DegToRad(value.Y);
                 }
             }
+        }
+
+        /// <summary>
+        /// 设置斜切（角度）。
+        /// </summary>
+        public void SetSkew(float sx, float sy)
+        {
+            this.skew = new Vector2(sx, sy);
         }
 
         /// <summary>
@@ -788,6 +872,22 @@ namespace FairyGUI
                         displayObject.rotation = Mathf.DegToRad(_rotation);
                     UpdateGear(3);
                 }
+            }
+        }
+
+        /// <summary>
+        /// 归一化到 [-180, 180] 的旋转角度。
+        /// </summary>
+        public float normalizeRotation
+        {
+            get
+            {
+                float rot = _rotation % 360;
+                if (rot > 180)
+                    rot = rot - 360;
+                else if (rot < -180)
+                    rot = 360 + rot;
+                return rot;
             }
         }
 
@@ -1063,6 +1163,34 @@ namespace FairyGUI
             get
             {
                 return (GearLook)GetGear(3);
+            }
+        }
+
+        /// <summary>
+        /// 添加一个已构造的齿轮（纯代码创建控件时使用）。
+        /// </summary>
+        public void AddGear(GearBase gear)
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                if (_gears[i] == null)
+                {
+                    _gears[i] = gear;
+                    break;
+                }
+            }
+        }
+
+        /// <summary>
+        /// 释放全部齿轮。
+        /// </summary>
+        public void ClearAllGear()
+        {
+            for (int i = 0; i < 10; i++)
+            {
+                GearBase gear = _gears[i];
+                if (gear != null)
+                    gear.Dispose();
             }
         }
 
@@ -1385,6 +1513,32 @@ namespace FairyGUI
         }
 
 
+        /// <summary>
+        /// 局部矩形转全局（对应 Laya 版 GObject.localToGlobalRect）。
+        /// </summary>
+        public Rect LocalToGlobalRect(float ax, float ay, float aw, float ah)
+        {
+            Rect ret = new Rect();
+            ret.xMin = ax;
+            ret.yMin = ay;
+            ret.width = aw;
+            ret.height = ah;
+            return LocalToGlobal(ret);
+        }
+
+        /// <summary>
+        /// 全局矩形转局部（对应 Laya 版 GObject.globalToLocalRect）。
+        /// </summary>
+        public Rect GlobalToLocalRect(float ax, float ay, float aw, float ah)
+        {
+            Rect ret = new Rect();
+            ret.xMin = ax;
+            ret.yMin = ay;
+            ret.width = aw;
+            ret.height = ah;
+            return GlobalToLocal(ret);
+        }
+
         public Rect LocalToGlobal(Rect rect)
         {
             Rect ret = new Rect();
@@ -1526,7 +1680,66 @@ namespace FairyGUI
         }
 
         /// <summary>
-        /// 
+        /// 按属性索引读取属性值（与具体类型无关）。
+        /// 纯代码创建控件时使用，子类覆写以支持自身属性。
+        /// </summary>
+        public virtual object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Text:
+                    return this.text;
+                case ObjectPropID.Icon:
+                    return this.icon;
+                case ObjectPropID.Color:
+                    return null;
+                case ObjectPropID.OutlineColor:
+                    return null;
+                case ObjectPropID.Playing:
+                    return false;
+                case ObjectPropID.Frame:
+                    return 0;
+                case ObjectPropID.DeltaTime:
+                    return 0;
+                case ObjectPropID.TimeScale:
+                    return 1;
+                case ObjectPropID.FontSize:
+                    return 0;
+                case ObjectPropID.Selected:
+                    return false;
+                default:
+                    return null;
+            }
+        }
+
+        /// <summary>
+        /// 按属性索引设置属性值（与具体类型无关）。
+        /// </summary>
+        public virtual void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Text:
+                    this.text = value as string;
+                    break;
+                case ObjectPropID.Icon:
+                    this.icon = value as string;
+                    break;
+            }
+        }
+
+        /// <summary>
+        /// 从显示对象或 Godot 节点取回所属的 GObject（对应 Laya 版 GObject.cast）。
+        /// </summary>
+        public static GObject Cast(object obj)
+        {
+            if (obj is IDisplayObject dobj)
+                return dobj.gOwner;
+            return null;
+        }
+
+        /// <summary>
+        ///
         /// </summary>
         public GImage asImage
         {
@@ -1717,9 +1930,10 @@ namespace FairyGUI
             if (displayObject != null)
             {
                 var color = displayObject.node.Modulate;
-                color.R = 0.5f;
-                color.G = 0.5f;
-                color.B = 0.5f;
+                float value = _grayed ? 0.5f : 1f;
+                color.R = value;
+                color.G = value;
+                color.B = value;
                 displayObject.node.Modulate = color;
             }
         }
@@ -1754,9 +1968,7 @@ namespace FairyGUI
             obj.scale = Vector2.One;
             obj.rotation = 0;
             obj.SetXY(0, 0);
-            if (obj.node.GetParent() != null)
-                obj.node.AddSibling(parent);
-            parent.AddChild(obj.node);
+            ReparentNode(obj, parent);
             return parent;
         }
         protected NClipContainer AddParentClipContainer(IDisplayObject obj)
@@ -1769,10 +1981,22 @@ namespace FairyGUI
             obj.scale = Vector2.One;
             obj.rotation = 0;
             obj.SetXY(0, 0);
-            if (obj.node.GetParent() != null)
-                obj.node.AddSibling(parent);
-            parent.AddChild(obj.node);
+            ReparentNode(obj, parent);
             return parent;
+        }
+
+        /// <summary>把对象节点放入新的父容器，并在原父级中占用原位置。</summary>
+        private static void ReparentNode(IDisplayObject obj, Node parent)
+        {
+            Node oldParent = obj.node.GetParent();
+            if (oldParent != null)
+            {
+                int index = obj.node.GetIndex();
+                oldParent.RemoveChild(obj.node);
+                oldParent.AddChild(parent);
+                oldParent.MoveChild(parent, index);
+            }
+            parent.AddChild(obj.node);
         }
 
         public virtual GObject HitTest(Vector2 viewPoint, bool forceTest = false)

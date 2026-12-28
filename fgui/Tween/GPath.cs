@@ -289,6 +289,21 @@ namespace FairyGUI
         /// </summary>
         /// <param name="t"></param>
         /// <returns></returns>
+        /// <summary>
+        /// 取某段的所有锚点（对应 Laya 版 GPath.getAnchorsInSegment）。
+        /// </summary>
+        public List<Vector3> GetAnchorsInSegment(int segmentIndex, List<Vector3> points = null)
+        {
+            if (points == null)
+                points = new List<Vector3>();
+
+            Segment seg = _segments[segmentIndex];
+            for (int i = 0; i < seg.ptCount; i++)
+                points.Add(_points[seg.ptStart + i]);
+
+            return points;
+        }
+
         public Vector3 GetPointAt(float t)
         {
             t = Mathf.Clamp(t, 0.0f, 1.0f);

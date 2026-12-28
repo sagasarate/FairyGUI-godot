@@ -304,4 +304,22 @@ namespace FairyGUI
         Focusable,
         NavigationBase
     }
+
+    /// <summary>
+    /// 通用属性索引。GObject.GetProp/SetProp 用它做与类型无关的属性读写，
+    /// 编辑器纯代码创建控件时使用（对应 Laya 版 fgui 的 ObjectPropID）。
+    /// </summary>
+    public enum ObjectPropID
+    {
+        Text,
+        Icon,
+        Color,
+        OutlineColor,
+        Playing,
+        Frame,
+        DeltaTime,
+        TimeScale,
+        FontSize,
+        Selected
+    }
 }

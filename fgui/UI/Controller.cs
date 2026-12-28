@@ -227,6 +227,23 @@ namespace FairyGUI
         }
 
         /// <summary>
+        /// Add a new page with a specified id (对应 Laya 版 Controller.addPage(name, id))。
+        /// </summary>
+        public void AddPage(string name, string id)
+        {
+            if (name == null)
+                name = string.Empty;
+
+            if (!string.IsNullOrEmpty(id))
+            {
+                _pageIds.Add(id);
+                _pageNames.Add(name);
+            }
+            else
+                AddPageAt(name, _pageIds.Count);
+        }
+
+        /// <summary>
         /// Add a new page to this controller at a certain index.
         /// </summary>
         /// <param name="name">Page name</param>
@@ -353,6 +370,24 @@ namespace FairyGUI
                 else
                     return _pageIds[_previousIndex];
             }
+        }
+
+        /// <summary>
+        /// 清除所有动作。
+        /// </summary>
+        public void ClearActions()
+        {
+            _actions = null;
+        }
+
+        /// <summary>
+        /// 添加一个动作。
+        /// </summary>
+        public void AddAction(ControllerAction action)
+        {
+            if (_actions == null)
+                _actions = new List<ControllerAction>();
+            _actions.Add(action);
         }
 
         public void RunActions()

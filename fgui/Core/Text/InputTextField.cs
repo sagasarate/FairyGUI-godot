@@ -912,7 +912,6 @@ namespace FairyGUI
             _caret.SetSize(caretSize, textFormat.size);
             _caret.DrawRect(0, Colors.Transparent, textFormat.color);
             _caret.visible = _editable;
-            _caret.visible = true;
 
             RemoveTextHightLight(_selection);
 

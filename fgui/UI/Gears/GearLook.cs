@@ -56,6 +56,23 @@ namespace FairyGUI
             gv.touchable = buffer.ReadBool();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearLook.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, float alpha, float rotation, bool grayed, bool touchable)
+        {
+            GearLookValue gv;
+            if (pageId == null)
+                gv = _default;
+            else
+                _storage[pageId] = gv = new GearLookValue(0, 0, false, false);
+
+            gv.alpha = alpha;
+            gv.rotation = rotation;
+            gv.grayed = grayed;
+            gv.touchable = touchable;
+        }
+
         override public void Apply()
         {
             GearLookValue gv;
@@ -138,7 +155,7 @@ namespace FairyGUI
         {
             GearLookValue gv;
             if (!_storage.TryGetValue(_controller.selectedPageId, out gv))
-                _storage[_controller.selectedPageId] = new GearLookValue(_owner.alpha, _owner.rotation, _owner.grayed, _owner.touchable);
+                _storage[_controller.selectedPageId] = gv = new GearLookValue(_owner.alpha, _owner.rotation, _owner.grayed, _owner.touchable);
             else
             {
                 gv.alpha = _owner.alpha;
@@ -146,6 +163,8 @@ namespace FairyGUI
                 gv.grayed = _owner.grayed;
                 gv.touchable = _owner.touchable;
             }
+
+            FireStateUpdate(gv);
         }
     }
 }

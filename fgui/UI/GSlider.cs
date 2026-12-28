@@ -254,6 +254,78 @@ namespace FairyGUI
             return true;
         }
 
+        /// <summary>
+        /// 反向进度（对应 Laya 版 GSlider.reserve）。
+        /// </summary>
+        public bool reserve
+        {
+            get { return _reverse; }
+            set { _reverse = value; }
+        }
+
+        /// <summary>
+        /// 纯代码创建滑动条后调用：绑定标题/进度条/滑块。
+        /// 对应 Laya 版 fgui 的 GSlider.initExtension。
+        /// </summary>
+        public bool InitializeExtension(bool isDeaf = false)
+        {
+            _titleObject = GetChild("title");
+            _barObjectH = GetChild("bar");
+            _barObjectV = GetChild("bar_v");
+            _gripObject = GetChild("grip");
+
+            if (_barObjectH != null)
+            {
+                _barMaxWidth = _barObjectH.width;
+                _barMaxWidthDelta = this.width - _barMaxWidth;
+                _barStartX = _barObjectH.x;
+            }
+            if (_barObjectV != null)
+            {
+                _barMaxHeight = _barObjectV.height;
+                _barMaxHeightDelta = this.height - _barMaxHeight;
+                _barStartY = _barObjectV.y;
+            }
+
+            if (!isDeaf)
+            {
+                if (_gripObject != null)
+                {
+                    _gripObject.onTouchBegin.Add(__gripTouchBegin);
+                    _gripObject.onTouchMove.Add(__gripTouchMove);
+                    _gripObject.onTouchEnd.Add(__gripTouchEnd);
+                }
+                onTouchBegin.Add(__barTouchBegin);
+            }
+
+            Update();
+            return true;
+        }
+
+        public override void DisposeExtension()
+        {
+            if (_titleObject != null)
+            {
+                _titleObject.Dispose();
+                _titleObject = null;
+            }
+            if (_barObjectH != null)
+            {
+                _barObjectH.Dispose();
+                _barObjectH = null;
+            }
+            if (_barObjectV != null)
+            {
+                _barObjectV.Dispose();
+                _barObjectV = null;
+            }
+            if (_gripObject != null)
+            {
+                _gripObject.Dispose();
+                _gripObject = null;
+            }
+        }
+
         override protected void ConstructExtension(ByteBuffer buffer)
         {
             buffer.Seek(0, 6);

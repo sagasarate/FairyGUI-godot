@@ -56,6 +56,23 @@ namespace FairyGUI
             gv.y = buffer.ReadInt();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearXY.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, float x, float y, float px, float py)
+        {
+            GearXYValue gv;
+            if (pageId == null)
+                gv = _default;
+            else
+                _storage[pageId] = gv = new GearXYValue();
+
+            gv.x = x;
+            gv.y = y;
+            gv.px = px;
+            gv.py = py;
+        }
+
         public void AddExtStatus(string pageId, ByteBuffer buffer)
         {
             GearXYValue gv;
@@ -154,6 +171,7 @@ namespace FairyGUI
             gv.px = _owner.x / _owner.parent.width;
             gv.py = _owner.y / _owner.parent.height;
 
+            FireStateUpdate(gv);
         }
 
         override public void UpdateFromRelations(float dx, float dy)

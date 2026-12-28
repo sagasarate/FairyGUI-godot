@@ -66,6 +66,11 @@ namespace FairyGUI
 
         EventListener _onClickItem;
         EventListener _onRightClickItem;
+        EventListener _onDoubleClickItem;
+        EventListener _onFinishRender;
+
+        GObject _lastClickItem;
+        ulong _lastClickMs;
 
         //Virtual List support
         bool _virtual;
@@ -129,9 +134,23 @@ namespace FairyGUI
         /// <summary>
         /// Dispatched when a list item being clicked with right button.
         /// </summary>
+        /// <summary>双击项事件（Godot 无内置双击，用时间差判定）。对应 Laya 的 DOUBLE_CLICK_ITEM。</summary>
+        public EventListener onDoubleClickItem
+        {
+            get { return _onDoubleClickItem ?? (_onDoubleClickItem = new EventListener(this, "onDoubleClickItem")); }
+        }
+
         public EventListener onRightClickItem
         {
             get { return _onRightClickItem ?? (_onRightClickItem = new EventListener(this, "onRightClickItem")); }
+        }
+
+        /// <summary>
+        /// 虚拟列表一次重绘完成后派发（对应 Laya 的 FINISH_RENDER）。
+        /// </summary>
+        public EventListener onFinishRender
+        {
+            get { return _onFinishRender ?? (_onFinishRender = new EventListener(this, "onFinishRender")); }
         }
 
         /// <summary>
@@ -317,6 +336,31 @@ namespace FairyGUI
         }
 
         /// <summary>
+        /// 虚拟列表项尺寸（对应 Laya 版 GList.virtualItemSize）。
+        /// </summary>
+        public Vector2 virtualItemSize
+        {
+            get { return _itemSize; }
+            set { this.defaultItemSize = value; }
+        }
+
+        /// <summary>
+        /// 子项中的最大宽度。
+        /// </summary>
+        public float GetMaxItemWidth()
+        {
+            int cnt = _children.Count;
+            float max = 0;
+            for (int i = 0; i < cnt; i++)
+            {
+                GObject child = GetChildAt(i);
+                if (child.width > max)
+                    max = child.width;
+            }
+            return max;
+        }
+
+        /// <summary>
         /// 
         /// </summary>
         public GObjectPool itemPool
@@ -387,6 +431,10 @@ namespace FairyGUI
             child.onClick.Add(_itemClickDelegate);
             child.onRightClick.Add(_itemClickDelegate);
 
+            // 新增项后立即重排（ScrollPane 场景下没有可靠的延迟布局触发点）
+            SetBoundsChangedFlag();
+            if (!underConstruct)
+                EnsureBoundsCorrect();
             return child;
         }
 
@@ -402,6 +450,9 @@ namespace FairyGUI
             child.onClick.Remove(_itemClickDelegate);
             child.onRightClick.Remove(_itemClickDelegate);
 
+            SetBoundsChangedFlag();
+            if (!underConstruct)
+                EnsureBoundsCorrect();
             return child;
         }
 
@@ -1039,6 +1090,19 @@ namespace FairyGUI
                 scrollPane.ScrollToView(item, true);
 
             DispatchItemEvent(item, context);
+
+            // 双击判定：350ms 内同一项再次点击
+            ulong now = Time.GetTicksMsec();
+            if (ReferenceEquals(item, _lastClickItem) && now - _lastClickMs < 350)
+            {
+                _lastClickItem = null;
+                DispatchEvent("onDoubleClickItem", item);
+            }
+            else
+            {
+                _lastClickItem = item;
+                _lastClickMs = now;
+            }
         }
 
         virtual protected void DispatchItemEvent(GObject item, EventContext context)
@@ -1707,6 +1771,9 @@ namespace FairyGUI
             _miscFlags &= 0xFE;
 
             HandleScroll(true);
+
+            if (_onFinishRender != null)
+                DispatchEvent("onFinishRender");
         }
 
         void __scrolled(EventContext context)
@@ -2550,7 +2617,15 @@ namespace FairyGUI
                 if (scrollPane != null)
                     scrollPane.AdjustMaskContainer();
                 else
+                {
+                    // 无滚动/裁剪时 container 就是 displayObject，直接改坐标会覆盖 GObject 自身位置，需要先包一层父容器
+                    if (displayObject == container && (newOffset.X != 0 || newOffset.Y != 0))
+                    {
+                        displayObject = AddParentContainer(container);
+                        UpdateClipRect();
+                    }
                     container.SetXY(_margin.left + _alignOffset.X, _margin.top + _alignOffset.Y);
+                }
             }
         }
 

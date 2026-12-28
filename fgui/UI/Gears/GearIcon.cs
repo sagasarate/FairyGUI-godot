@@ -30,6 +30,17 @@ namespace FairyGUI
                 _storage[pageId] = buffer.ReadS();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearIcon.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, string icon)
+        {
+            if (pageId == null)
+                _default = icon;
+            else
+                _storage[pageId] = icon;
+        }
+
         override public void Apply()
         {
             _owner._gearLocked = true;
@@ -46,6 +57,7 @@ namespace FairyGUI
         override public void UpdateState()
         {
             _storage[_controller.selectedPageId] = _owner.icon;
+            FireStateUpdate(_owner.icon);
         }
     }
 }

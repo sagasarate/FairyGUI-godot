@@ -79,12 +79,8 @@ namespace FairyGUI
             if (_glyphDic.ContainsKey(c))
                 return null;
             float width = rect.width;
-            float height = _charMaxHeight;
-            if (rect.height > height)
-            {
-                GD.PushError($"invalid glyph height(charMaxHeight={_charMaxHeight} rect={rect})");
-                return null;
-            }
+            // Godot 返回的字形 UV 高度可能比字体度量高度多出 1px padding，缓存行高取两者最大值
+            float height = Mathf.Max(_charMaxHeight, rect.height);
 
             if (width > UIConfig.glyphCacheTexSize || height > UIConfig.glyphCacheTexSize)
             {
@@ -126,7 +122,7 @@ namespace FairyGUI
             info.offset = offset;
             info.advance = advance;
             info.sizeR = rect.size / _fontSize;
-            info.uvRect = new Rect(info.rect.xMin / cacheTex.img.GetWidth(), info.rect.yMin / cacheTex.img.GetHeight(), info.rect.width / cacheTex.img.GetWidth(), info.rect.height / cacheTex.img.GetWidth());
+            info.uvRect = new Rect(info.rect.xMin / cacheTex.img.GetWidth(), info.rect.yMin / cacheTex.img.GetHeight(), info.rect.width / cacheTex.img.GetWidth(), info.rect.height / cacheTex.img.GetHeight());
             info.offsetR = offset / _fontSize;
             info.advanceR = advance / _fontSize;
             info.tex = cacheTex;

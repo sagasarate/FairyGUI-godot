@@ -317,6 +317,51 @@ namespace FairyGUI
         }
 
         /// <summary>
+        /// 按钮控制器（对应 Laya 版 GButton.buttonController）。
+        /// </summary>
+        public Controller buttonController
+        {
+            get { return _buttonController; }
+        }
+
+        /// <summary>
+        /// 按下效果类型（0 无，1 颜色变化，2 缩放）。
+        /// </summary>
+        public int downEffect
+        {
+            get { return _downEffect; }
+            set { _downEffect = value; }
+        }
+
+        /// <summary>
+        /// 按下效果强度。
+        /// </summary>
+        public float downEffectValue
+        {
+            get { return _downEffectValue; }
+            set { _downEffectValue = value; }
+        }
+
+        /// <summary>
+        /// 当前按钮状态页名称。
+        /// </summary>
+        public string GetState()
+        {
+            if (_buttonController != null)
+                return _buttonController.selectedPage;
+            return string.Empty;
+        }
+
+        /// <summary>
+        /// 重置点击事件（先清除再重新绑定内部点击处理）。
+        /// </summary>
+        public void ResetClick()
+        {
+            ClearClick();
+            onClick.Add(__click);
+        }
+
+        /// <summary>
         /// Simulates a click on this button.
         /// 模拟点击这个按钮。
         /// </summary>
@@ -365,7 +410,7 @@ namespace FairyGUI
                 return null;
         }
 
-        protected void SetState(string val)
+        public void SetState(string val)
         {
             if (_buttonController != null)
                 _buttonController.selectedPage = val;
@@ -494,6 +539,117 @@ namespace FairyGUI
             onTouchEnd.Add(__touchEnd);
             onRemovedFromStage.Add(__removedFromStage);
             onClick.Add(__click);
+        }
+
+        /// <summary>
+        /// 纯代码创建按钮后调用：绑定控制器/标题/图标与交互事件。
+        /// 对应 Laya 版 fgui 的 GButton.initExtension（编辑器纯代码创建控件需要）。
+        /// </summary>
+        public bool InitializeExtension(bool isDeaf = false)
+        {
+            _buttonController = GetController("button");
+            _titleObject = GetChild("title");
+            _iconObject = GetChild("icon");
+            if (_titleObject != null)
+                _title = _titleObject.text;
+            if (_iconObject != null)
+                _icon = _iconObject.icon;
+
+            if (_mode == ButtonMode.Common)
+                SetState(UP);
+
+            if (!isDeaf)
+            {
+                onRollOver.Add(__rollover);
+                onRollOut.Add(__rollout);
+                onTouchBegin.Add(__touchBegin);
+                onTouchEnd.Add(__touchEnd);
+                onRemovedFromStage.Add(__removedFromStage);
+                onClick.Add(__click);
+            }
+
+            return _buttonController != null;
+        }
+
+        /// <summary>
+        /// 释放纯代码创建时绑定的扩展对象。
+        /// </summary>
+        public override void DisposeExtension()
+        {
+            if (_titleObject != null)
+            {
+                _titleObject.Dispose();
+                _titleObject = null;
+            }
+            if (_iconObject != null)
+            {
+                _iconObject.Dispose();
+                _iconObject = null;
+            }
+            if (_buttonController != null)
+            {
+                _buttonController.Dispose();
+                _buttonController = null;
+            }
+            if (_relatedController != null)
+            {
+                _relatedController.Dispose();
+                _relatedController = null;
+            }
+            if (linkedPopup != null)
+            {
+                linkedPopup.Dispose();
+                linkedPopup = null;
+            }
+        }
+
+        public override object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    return this.titleColor;
+                case ObjectPropID.OutlineColor:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            return tf.strokeColor;
+                        else
+                            return Colors.Black;
+                    }
+                case ObjectPropID.FontSize:
+                    return this.titleFontSize;
+                case ObjectPropID.Selected:
+                    return this.selected;
+                default:
+                    return base.GetProp(index);
+            }
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    this.titleColor = (Color)value;
+                    break;
+                case ObjectPropID.OutlineColor:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            tf.strokeColor = (Color)value;
+                    }
+                    break;
+                case ObjectPropID.FontSize:
+                    this.titleFontSize = (int)value;
+                    break;
+                case ObjectPropID.Selected:
+                    this.selected = (bool)value;
+                    break;
+                default:
+                    base.SetProp(index, value);
+                    break;
+            }
         }
 
         override public void Setup_AfterAdd(ByteBuffer buffer, int beginPos)

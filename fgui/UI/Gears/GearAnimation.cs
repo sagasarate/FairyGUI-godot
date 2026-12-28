@@ -3,7 +3,7 @@ using FairyGUI.Utils;
 
 namespace FairyGUI
 {
-    class GearAnimationValue
+    public class GearAnimationValue
     {
         public bool playing;
         public int frame;
@@ -56,6 +56,21 @@ namespace FairyGUI
             gv.frame = buffer.ReadInt();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearAnimation.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, bool playing, int frame)
+        {
+            GearAnimationValue gv;
+            if (pageId == null)
+                gv = _default;
+            else
+                _storage[pageId] = gv = new GearAnimationValue(false, 0);
+
+            gv.playing = playing;
+            gv.frame = frame;
+        }
+
         public void AddExtStatus(string pageId, ByteBuffer buffer)
         {
             GearAnimationValue gv;
@@ -104,6 +119,8 @@ namespace FairyGUI
                 gv.animationName = ((GLoader3D)_owner).animationName;
                 gv.skinName = ((GLoader3D)_owner).skinName;
             }
+
+            FireStateUpdate(gv);
         }
     }
 }

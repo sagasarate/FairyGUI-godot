@@ -27,6 +27,11 @@ namespace FairyGUI
         /// </summary>
         public NContainer container { get; protected set; }
         NClipContainer _clipContainer;
+
+        /// <summary>
+        /// 显示列表容器（对应 Laya 版 GComponent.displayListContainer）。
+        /// </summary>
+        public CanvasItem displayListContainer { get { return container; } }
         /// <summary>
         /// ScrollPane of the component. If the component is not scrollable, the value is null.
         /// </summary>
@@ -64,6 +69,24 @@ namespace FairyGUI
             _transitions = new List<Transition>();
             _margin = new Margin();
             _buildDelegate = BuildNativeDisplayList;
+        }
+
+        public override void StartBuild()
+        {
+            base.StartBuild();
+            _buildingDisplayList = true;
+        }
+
+        public override void FinishBuild()
+        {
+            base.FinishBuild();
+            if (!_buildingDisplayList)
+                return;
+            _buildingDisplayList = false;
+            // 构建期间 ChildStateChanged 会跳过挂载，这里补一次显示列表重建，
+            // 否则 StartBuild/FinishBuild 之间添加的子对象永远不会显示。
+            UpdateContext.OnBegin -= _buildDelegate;
+            UpdateContext.OnBegin += _buildDelegate;
         }
 
         override protected void CreateDisplayObject()
@@ -269,6 +292,9 @@ namespace FairyGUI
         /// <returns>GObject</returns>
         virtual public GObject AddChildAt(GObject child, int index)
         {
+            if (child == null)
+                return null;
+
             if (index >= 0 && index <= _children.Count)
             {
                 if (child.parent == this)
@@ -1014,8 +1040,17 @@ namespace FairyGUI
             for (int i = 0; i < cnt; i++)
             {
                 GObject child = _children[i];
-                if (child.displayObject != null && child.displayObject.node.GetParent() != null)
-                    container.RemoveChild(child.displayObject.node);
+                if (child.displayObject == null)
+                    continue;
+                var node = child.displayObject.node;
+                var nodeParent = node.GetParent();
+                if (nodeParent == null)
+                    continue;
+                // 节点可能残留在旧容器里（重建/复用时），先摘干净再重新挂载。
+                if (nodeParent == container)
+                    container.RemoveChild(node);
+                else
+                    nodeParent.RemoveChild(node);
             }
             switch (_childrenRenderOrder)
             {
@@ -1158,26 +1193,51 @@ namespace FairyGUI
             return -1;
         }
 
-        protected void SetupScroll(ByteBuffer buffer)
+        /// <summary>
+        /// 纯代码为组件创建滚动窗格（对应 Laya 版 GComponent.createScroll）。
+        /// </summary>
+        public ScrollPane CreateScroll()
         {
             if (_clipContainer == null)
             {
                 _clipContainer = AddParentClipContainer(container);
                 displayObject = AddParentContainer(_clipContainer);
+                // 替换 displayObject 后要同步已有的位置（否则滚动组件会渲染到 0,0）
+                displayObject.position = new Vector2(x, y);
             }
 
             scrollPane = new ScrollPane(this, _clipContainer);
+            return scrollPane;
+        }
+
+        protected void SetupScroll(ByteBuffer buffer)
+        {
+            CreateScroll();
             scrollPane.Setup(buffer);
+        }
+
+        /// <summary>纯代码设置溢出模式（对应 Laya 版 GComponent.setupOverflow）。</summary>
+        public void SetOverflow(OverflowType overflow)
+        {
+            _overflow = overflow;
+            SetupOverflow(overflow);
         }
 
         protected void SetupOverflow(OverflowType overflow)
         {
             if (overflow == OverflowType.Hidden)
             {
+                // 编辑器会重复调用 SetOverflow，裁剪容器只能建一次，否则节点重复挂载报错。
+                if (_clipContainer != null)
+                {
+                    UpdateClipRect();
+                    return;
+                }
                 if (displayObject == container)
                 {
                     _clipContainer = AddParentClipContainer(container);
                     displayObject = AddParentContainer(_clipContainer);
+                    displayObject.position = new Vector2(x, y);
                 }
                 else
                 {
@@ -1195,7 +1255,7 @@ namespace FairyGUI
             UpdateClipRect();
         }
 
-        void UpdateClipRect()
+        protected void UpdateClipRect()
         {
             if (_clipContainer != null)
             {
@@ -1458,6 +1518,15 @@ namespace FairyGUI
             }
         }
 
+        /// <summary>纯代码设置命中区域（编辑器构建 hitTest 时使用）。</summary>
+        public void SetHitArea(IHitTest hitArea)
+        {
+            _hitArea = hitArea;
+        }
+
+        /// <summary>当前命中区域，供自检/调试使用。</summary>
+        public IHitTest hitArea => _hitArea;
+
         public override GObject HitTest(Vector2 viewPoint, bool forceTest = false)
         {
             if (!forceTest && (!touchable || !internalVisible2))
@@ -1478,6 +1547,15 @@ namespace FairyGUI
                     if (_mask.HitTest(viewPoint, true) == null)
                         return null;
                 }
+            }
+
+            // 与 Laya 的 hitTestPrior 一致：命中区优先于子对象
+            if (_hitArea != null)
+            {
+                Rect areaRect = Rect.zero;
+                areaRect.width = _width;
+                areaRect.height = _height;
+                return _hitArea.HitTest(areaRect, localPoint) ? this : null;
             }
             int cnt = _internalChildren.Count;
             for (int i = cnt - 1; i >= 0; i--)
@@ -1519,6 +1597,13 @@ namespace FairyGUI
         {
             if (_boundsChanged)
                 UpdateBounds();
+        }
+
+        /// <summary>
+        /// 释放纯代码创建的扩展子对象（对应 Laya 版 GComponent.disposeExtension）。
+        /// </summary>
+        public virtual void DisposeExtension()
+        {
         }
 
         override public void ConstructFromResource()

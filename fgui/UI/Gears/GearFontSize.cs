@@ -38,6 +38,17 @@ namespace FairyGUI
                 _storage[pageId] = buffer.ReadInt();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearFontSize.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, int fontSize)
+        {
+            if (pageId == null)
+                _default = fontSize;
+            else
+                _storage[pageId] = fontSize;
+        }
+
         override public void Apply()
         {
             if (_textField == null)
@@ -59,7 +70,10 @@ namespace FairyGUI
         override public void UpdateState()
         {
             if (_textField != null)
+            {
                 _storage[_controller.selectedPageId] = _textField.textFormat.size;
+                FireStateUpdate(_textField.textFormat.size);
+            }
         }
     }
 }

@@ -221,6 +221,39 @@ namespace FairyGUI
             return true;
         }
 
+        /// <summary>
+        /// 反向进度（对应 Laya 版 GProgressBar.reserve）。
+        /// </summary>
+        public bool reserve
+        {
+            get { return _reverse; }
+            set { _reverse = value; }
+        }
+
+        public override void DisposeExtension()
+        {
+            if (_titleObject != null)
+            {
+                _titleObject.Dispose();
+                _titleObject = null;
+            }
+            if (_aniObject != null)
+            {
+                _aniObject.Dispose();
+                _aniObject = null;
+            }
+            if (_barObjectH != null)
+            {
+                _barObjectH.Dispose();
+                _barObjectH = null;
+            }
+            if (_barObjectV != null)
+            {
+                _barObjectV.Dispose();
+                _barObjectV = null;
+            }
+        }
+
         override protected void ConstructExtension(ByteBuffer buffer)
         {
             buffer.Seek(0, 6);
@@ -245,6 +278,35 @@ namespace FairyGUI
                 _barMaxHeightDelta = this.height - _barMaxHeight;
                 _barStartY = _barObjectV.y;
             }
+        }
+
+        /// <summary>
+        /// 纯代码创建进度条后调用：绑定标题/进度条/动画对象。
+        /// 对应 Laya 版 fgui 的 GProgressBar.initExtension。
+        /// </summary>
+        public bool InitializeExtension(bool isDeaf = false)
+        {
+            _titleObject = GetChild("title");
+            _barObjectH = GetChild("bar");
+            _barObjectV = GetChild("bar_v");
+            _aniObject = GetChild("ani") as GMovieClip;
+
+            if (_barObjectH != null)
+            {
+                _barMaxWidth = _barObjectH.width;
+                _barMaxWidthDelta = width - _barMaxWidth;
+                _barStartX = _barObjectH.x;
+            }
+
+            if (_barObjectV != null)
+            {
+                _barMaxHeight = _barObjectV.height;
+                _barMaxHeightDelta = height - _barMaxHeight;
+                _barStartY = _barObjectV.y;
+            }
+
+            Update((int)_value);
+            return true;
         }
 
         override public void Setup_AfterAdd(ByteBuffer buffer, int beginPos)

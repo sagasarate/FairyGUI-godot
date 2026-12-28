@@ -57,6 +57,21 @@ namespace FairyGUI
             gv.strokeColor = buffer.ReadColor();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearColor.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, Color color, Color strokeColor)
+        {
+            GearColorValue gv;
+            if (pageId == null)
+                gv = _default;
+            else
+                _storage[pageId] = gv = new GearColorValue();
+
+            gv.color = color;
+            gv.strokeColor = strokeColor;
+        }
+
         override public void Apply()
         {
             GearColorValue gv;
@@ -135,6 +150,8 @@ namespace FairyGUI
             gv.color = ((IColorGear)_owner).color;
             if (_owner is ITextColorGear)
                 gv.strokeColor = ((ITextColorGear)_owner).strokeColor;
+
+            FireStateUpdate(gv);
         }
     }
 }

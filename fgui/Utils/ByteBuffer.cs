@@ -396,6 +396,24 @@ namespace FairyGUI.Utils
         /// 
         /// </summary>
         /// <returns></returns>
+        /// <summary>
+        /// 读取颜色并返回 HTML 颜色字符串（对应 Laya 版 ByteBuffer.readColorS）。
+        /// </summary>
+        public string ReadColorS(bool hasAlpha = false)
+        {
+            int startIndex = _offset + _pointer;
+            byte r = _data[startIndex];
+            byte g = _data[startIndex + 1];
+            byte b = _data[startIndex + 2];
+            byte a = _data[startIndex + 3];
+            _pointer += 4;
+
+            if (hasAlpha && a != 255)
+                return "rgba(" + r + "," + g + "," + b + "," + (a / 255f) + ")";
+            else
+                return "#" + r.ToString("x2") + g.ToString("x2") + b.ToString("x2");
+        }
+
         public Color ReadColor()
         {
             int startIndex = _offset + _pointer;

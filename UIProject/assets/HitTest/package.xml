@@ -9,7 +9,7 @@
     <component id="g40jf" name="button2.xml" path="/"/>
     <component id="g40jg" name="button3.xml" path="/"/>
     <component id="g40jh" name="component1.xml" path="/"/>
-    <component id="hmcii" name="button4.xml" path="/"/>
+    <component id="hyo5i" name="button4.xml" path="/"/>
   </resources>
   <publish name="HitTest">
     <atlas name="默认" index="0"/>

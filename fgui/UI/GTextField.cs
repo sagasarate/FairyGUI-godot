@@ -181,6 +181,105 @@ namespace FairyGUI
             }
         }
 
+        /// <summary>
+        /// 字体名称。
+        /// </summary>
+        public string font
+        {
+            get { return _textField.textFormat.font; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.font = value;
+                _textField.textFormat = tf;
+            }
+        }
+
+        /// <summary>
+        /// 字体大小。
+        /// </summary>
+        public int fontSize
+        {
+            get { return _textField.textFormat.size; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.size = value;
+                _textField.textFormat = tf;
+                UpdateGear(4);
+            }
+        }
+
+        /// <summary>
+        /// 行距。
+        /// </summary>
+        public int leading
+        {
+            get { return _textField.textFormat.lineSpacing; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.lineSpacing = value;
+                _textField.textFormat = tf;
+            }
+        }
+
+        /// <summary>
+        /// 字间距。
+        /// </summary>
+        public int letterSpacing
+        {
+            get { return _textField.textFormat.letterSpacing; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.letterSpacing = value;
+                _textField.textFormat = tf;
+            }
+        }
+
+        public bool bold
+        {
+            get { return _textField.textFormat.bold; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.bold = value;
+                _textField.textFormat = tf;
+            }
+        }
+
+        public bool italic
+        {
+            get { return _textField.textFormat.italic; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.italic = value;
+                _textField.textFormat = tf;
+            }
+        }
+
+        public bool underline
+        {
+            get { return _textField.textFormat.underline; }
+            set
+            {
+                TextFormat tf = _textField.textFormat;
+                tf.underline = value;
+                _textField.textFormat = tf;
+            }
+        }
+
+        /// <summary>
+        /// 垂直对齐（对应 Laya 版 GTextField.valign）。
+        /// </summary>
+        public VertAlignType valign
+        {
+            get { return this.verticalAlign; }
+            set { this.verticalAlign = value; }
+        }
+
         public Color color
         {
             get
@@ -286,6 +385,12 @@ namespace FairyGUI
             get { return _textField.textHeight; }
         }
 
+        public override void EnsureSizeCorrect()
+        {
+            if (!underConstruct)
+                _textField.EnsureSizeCorrect();
+        }
+
         public virtual void UpdateSize(float X, float Y)
         {
             if (_updatingSize || underConstruct)
@@ -324,6 +429,40 @@ namespace FairyGUI
                 }
                 else
                     _textField.SetSize(this.width, this.height);
+            }
+        }
+
+        public override object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    return this.color;
+                case ObjectPropID.OutlineColor:
+                    return this.strokeColor;
+                case ObjectPropID.FontSize:
+                    return this.fontSize;
+                default:
+                    return base.GetProp(index);
+            }
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    this.color = (Color)value;
+                    break;
+                case ObjectPropID.OutlineColor:
+                    this.strokeColor = (Color)value;
+                    break;
+                case ObjectPropID.FontSize:
+                    this.fontSize = (int)value;
+                    break;
+                default:
+                    base.SetProp(index, value);
+                    break;
             }
         }
 

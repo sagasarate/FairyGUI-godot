@@ -167,6 +167,75 @@ namespace FairyGUI
             _iconObject = GetChild("icon");
         }
 
+        /// <summary>
+        /// 纯代码创建标签后调用：绑定标题/图标子对象。
+        /// 对应 Laya 版 fgui 的 GLabel.initExtension。
+        /// </summary>
+        public bool InitializeExtension(bool isDeaf = false)
+        {
+            _titleObject = GetChild("title");
+            _iconObject = GetChild("icon");
+            return _titleObject != null && _iconObject != null;
+        }
+
+        public override void DisposeExtension()
+        {
+            if (_titleObject != null)
+            {
+                _titleObject.Dispose();
+                _titleObject = null;
+            }
+            if (_iconObject != null)
+            {
+                _iconObject.Dispose();
+                _iconObject = null;
+            }
+        }
+
+        public override object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    return this.titleColor;
+                case ObjectPropID.OutlineColor:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            return tf.strokeColor;
+                        else
+                            return Colors.Black;
+                    }
+                case ObjectPropID.FontSize:
+                    return this.titleFontSize;
+                default:
+                    return base.GetProp(index);
+            }
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    this.titleColor = (Color)value;
+                    break;
+                case ObjectPropID.OutlineColor:
+                    {
+                        GTextField tf = this.GetTextField();
+                        if (tf != null)
+                            tf.strokeColor = (Color)value;
+                    }
+                    break;
+                case ObjectPropID.FontSize:
+                    this.titleFontSize = (int)value;
+                    break;
+                default:
+                    base.SetProp(index, value);
+                    break;
+            }
+        }
+
         override public void Setup_AfterAdd(ByteBuffer buffer, int beginPos)
         {
             base.Setup_AfterAdd(buffer, beginPos);

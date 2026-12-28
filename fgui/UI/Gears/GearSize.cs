@@ -57,6 +57,23 @@ namespace FairyGUI
             gv.scaleY = buffer.ReadFloat();
         }
 
+        /// <summary>
+        /// 直接添加一条状态（纯代码构造齿轮时使用，对应 Laya 版 GearSize.addStatusDirect）。
+        /// </summary>
+        public void AddStatusDirect(string pageId, float width, float height, float scaleX, float scaleY)
+        {
+            GearSizeValue gv;
+            if (pageId == null)
+                gv = _default;
+            else
+                _storage[pageId] = gv = new GearSizeValue(0, 0, 1, 1);
+
+            gv.width = width;
+            gv.height = height;
+            gv.scaleX = scaleX;
+            gv.scaleY = scaleY;
+        }
+
         override public void Apply()
         {
             GearSizeValue gv;
@@ -132,7 +149,7 @@ namespace FairyGUI
         {
             GearSizeValue gv;
             if (!_storage.TryGetValue(_controller.selectedPageId, out gv))
-                _storage[_controller.selectedPageId] = new GearSizeValue(_owner.width, _owner.height, _owner.scaleX, _owner.scaleY);
+                _storage[_controller.selectedPageId] = gv = new GearSizeValue(_owner.width, _owner.height, _owner.scaleX, _owner.scaleY);
             else
             {
                 gv.width = _owner.width;
@@ -140,6 +157,8 @@ namespace FairyGUI
                 gv.scaleX = _owner.scaleX;
                 gv.scaleY = _owner.scaleY;
             }
+
+            FireStateUpdate(gv);
         }
 
         override public void UpdateFromRelations(float dx, float dy)

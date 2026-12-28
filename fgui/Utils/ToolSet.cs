@@ -9,6 +9,92 @@ namespace FairyGUI.Utils
     /// </summary>
     public static class ToolSet
     {
+        /// <summary>
+        /// 判断字符串是否以指定内容开头。
+        /// </summary>
+        public static bool StartsWith(string source, string str, bool ignoreCase = false)
+        {
+            if (string.IsNullOrEmpty(source) || source.Length < str.Length)
+                return false;
+            return string.Compare(source, 0, str, 0, str.Length, ignoreCase) == 0;
+        }
+
+        /// <summary>
+        /// 判断字符串是否以指定内容结尾。
+        /// </summary>
+        public static bool EndsWith(string source, string str, bool ignoreCase = false)
+        {
+            if (string.IsNullOrEmpty(source) || source.Length < str.Length)
+                return false;
+            return string.Compare(source, source.Length - str.Length, str, 0, str.Length, ignoreCase) == 0;
+        }
+
+        /// <summary>
+        /// 去掉字符串末尾的空白字符。
+        /// </summary>
+        public static string TrimRight(string targetString)
+        {
+            return targetString.TrimEnd(' ', '\n', '\r');
+        }
+
+        /// <summary>
+        /// ARGB 数值转 HTML 颜色字符串。
+        /// </summary>
+        public static string ConvertToHtmlColor(int argb, bool hasAlpha = false)
+        {
+            string alpha = hasAlpha ? ((argb >> 24) & 0xFF).ToString("x2") : string.Empty;
+            string red = ((argb >> 16) & 0xFF).ToString("x2");
+            string green = ((argb >> 8) & 0xFF).ToString("x2");
+            string blue = (argb & 0xFF).ToString("x2");
+            return "#" + alpha + red + green + blue;
+        }
+
+        /// <summary>
+        /// 转义 HTML 特殊字符。
+        /// </summary>
+        public static string EncodeHTML(string str)
+        {
+            if (string.IsNullOrEmpty(str))
+                return string.Empty;
+            return str.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;")
+                .Replace("'", "&apos;").Replace("\"", "&quot;");
+        }
+
+        public static float Clamp(float value, float min, float max)
+        {
+            if (value < min)
+                value = min;
+            else if (value > max)
+                value = max;
+            return value;
+        }
+
+        public static float Clamp01(float value)
+        {
+            if (value > 1)
+                value = 1;
+            else if (value < 0)
+                value = 0;
+            return value;
+        }
+
+        public static float Lerp(float start, float end, float percent)
+        {
+            return start + percent * (end - start);
+        }
+
+        public static float Repeat(float t, float length)
+        {
+            return t - Mathf.Floor(t / length) * length;
+        }
+
+        public static float Distance(float x1, float y1, float x2, float y2)
+        {
+            float dx = x1 - x2;
+            float dy = y1 - y2;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
         public static Color ConvertFromHtmlColor(string str)
         {
             if (str.Length < 7 || str[0] != '#')

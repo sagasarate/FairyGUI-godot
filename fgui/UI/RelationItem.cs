@@ -18,7 +18,7 @@ namespace FairyGUI
         }
     }
 
-    class RelationItem
+    public class RelationItem
     {
         GObject _owner;
         GObject _target;
@@ -29,6 +29,11 @@ namespace FairyGUI
         {
             _owner = owner;
             _defs = new List<RelationDef>();
+        }
+
+        public GObject owner
+        {
+            get { return _owner; }
         }
 
         public GObject target

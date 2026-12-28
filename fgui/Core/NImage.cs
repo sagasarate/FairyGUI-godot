@@ -470,6 +470,58 @@ namespace FairyGUI
             QueueRedraw();
         }
 
+        // 旋转图集(rotated)标记。uvRect 在 NTexture 构造时已交换宽高，网格生成按“显示空间”计算 UV，
+        // 写入顶点时再映射回图集实际存储位置（显示图 = 存储图顺时针旋转90°）。
+        bool _rotateUV;
+        Rect _rotBase;
+
+        Vector2 RotateUV(Vector2 uv)
+        {
+            return new Vector2(
+                _rotBase.xMin + (uv.Y - _rotBase.yMin),
+                _rotBase.yMin + (_rotBase.xMax - uv.X));
+        }
+
+        void MeshAddRect(SurfaceTool surfaceTool, Rect vertRect, Rect uvRect, int startIndex)
+        {
+            if (!_rotateUV)
+            {
+                ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, startIndex);
+                return;
+            }
+
+            // 顶点顺序与 ToolSet.MeshAddRect 一致：左上、右上、左下、右下
+            surfaceTool.SetUV(RotateUV(uvRect.leftTop));
+            surfaceTool.AddVertex(new Vector3(vertRect.xMin, vertRect.yMin, 0));
+            surfaceTool.SetUV(RotateUV(uvRect.rightTop));
+            surfaceTool.AddVertex(new Vector3(vertRect.xMax, vertRect.yMin, 0));
+            surfaceTool.SetUV(RotateUV(uvRect.leftBottom));
+            surfaceTool.AddVertex(new Vector3(vertRect.xMin, vertRect.yMax, 0));
+            surfaceTool.SetUV(RotateUV(uvRect.rightBottom));
+            surfaceTool.AddVertex(new Vector3(vertRect.xMax, vertRect.yMax, 0));
+
+            surfaceTool.AddIndex(startIndex + 0);
+            surfaceTool.AddIndex(startIndex + 3);
+            surfaceTool.AddIndex(startIndex + 2);
+
+            surfaceTool.AddIndex(startIndex + 0);
+            surfaceTool.AddIndex(startIndex + 1);
+            surfaceTool.AddIndex(startIndex + 3);
+        }
+
+        void MeshAddVertex(SurfaceTool surfaceTool, float X, float Y, Rect vertRect, Rect uvRect, Color? color = null)
+        {
+            if (color != null)
+                surfaceTool.SetColor((Color)color);
+            float u = (X - vertRect.xMin) / vertRect.width;
+            float v = (Y - vertRect.yMin) / vertRect.height;
+            Vector2 uv = new Vector2(Mathf.Lerp(uvRect.xMin, uvRect.xMax, u), Mathf.Lerp(uvRect.yMin, uvRect.yMax, v));
+            if (_rotateUV)
+                uv = RotateUV(uv);
+            surfaceTool.SetUV(uv);
+            surfaceTool.AddVertex(new Vector3(X, Y, 0));
+        }
+
         public void UpdateMesh()
         {
             _mesh.ClearSurfaces();
@@ -485,6 +537,8 @@ namespace FairyGUI
 
             Rect vertRect = new Rect(Vector2.Zero, _size);
             Rect uvRect = _texture.uvRect;
+            _rotBase = uvRect;
+            _rotateUV = _texture.rotated && !reserveDraw;
             TextureRepeat = TextureRepeatEnum.Disabled;
 
             if (reserveDraw && _texture != null)
@@ -550,7 +604,7 @@ namespace FairyGUI
                     TextureRepeat = TextureRepeatEnum.Enabled;
                     uvRect.width *= vertRect.width / texture.width * _textureScale.X;
                     uvRect.height *= vertRect.height / texture.height * _textureScale.Y;
-                    ToolSet.MeshAddRect(_surfaceTool, vertRect, uvRect, 0);
+                    MeshAddRect(_surfaceTool, vertRect, uvRect, 0);
                     vertexCount += 4;
                 }
                 else
@@ -568,7 +622,7 @@ namespace FairyGUI
             }
             else
             {
-                ToolSet.MeshAddRect(_surfaceTool, vertRect, uvRect, 0);
+                MeshAddRect(_surfaceTool, vertRect, uvRect, 0);
                 vertexCount += 4;
             }
 
@@ -682,7 +736,7 @@ namespace FairyGUI
             if (reverse != ReverseType.None)
                 ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, startIndex, null, 0);
             else
-                ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, startIndex);
+                MeshAddRect(surfaceTool, vertRect, uvRect, startIndex);
             return 4;
         }
 
@@ -711,7 +765,7 @@ namespace FairyGUI
             if (reverse != ReverseType.None)
                 ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, startIndex, null, 0);
             else
-                ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, startIndex);
+                MeshAddRect(surfaceTool, vertRect, uvRect, startIndex);
             return 4;
         }
 
@@ -750,44 +804,44 @@ namespace FairyGUI
             float yMax = flipY ? -vertRect.yMin : vertRect.yMax;
 
 
-            ToolSet.MeshAddVertex(surfaceTool, xMin, yMin, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+            MeshAddVertex(surfaceTool, xMin, yMin, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
             if (clockwise)
             {
-                ToolSet.MeshAddVertex(surfaceTool, xMax, yMin, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                MeshAddVertex(surfaceTool, xMax, yMin, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
             }
             if (y > vertRect.yMax)
             {
                 if (thresold)
                 {
-                    ToolSet.MeshAddVertex(surfaceTool, x2, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                    MeshAddVertex(surfaceTool, x2, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
                 }
                 else
                 {
-                    ToolSet.MeshAddVertex(surfaceTool, xMax, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                    MeshAddVertex(surfaceTool, xMax, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
                 }
             }
             else
             {
-                ToolSet.MeshAddVertex(surfaceTool, xMax, y2, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                MeshAddVertex(surfaceTool, xMax, y2, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
             }
             if (x > vertRect.xMax)
             {
                 if (thresold)
                 {
-                    ToolSet.MeshAddVertex(surfaceTool, xMax, y2, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                    MeshAddVertex(surfaceTool, xMax, y2, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
                 }
                 else
                 {
-                    ToolSet.MeshAddVertex(surfaceTool, xMax, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                    MeshAddVertex(surfaceTool, xMax, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
                 }
             }
             else
             {
-                ToolSet.MeshAddVertex(surfaceTool, x2, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                MeshAddVertex(surfaceTool, x2, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
             }
             if (!clockwise)
             {
-                ToolSet.MeshAddVertex(surfaceTool, xMin, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
+                MeshAddVertex(surfaceTool, xMin, yMax, vertRect, uvRect, reverse != ReverseType.None ? outColor : null);
             }
             if (flipX == flipY)
             {
@@ -859,7 +913,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -899,7 +953,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -939,7 +993,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -979,7 +1033,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -1034,7 +1088,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -1073,7 +1127,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -1114,7 +1168,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -1156,7 +1210,7 @@ namespace FairyGUI
                         if (reverse != ReverseType.None)
                             ToolSet.MeshAddRect(surfaceTool, vertRect, outColor, StartIndex, null, 0);
                         else
-                            ToolSet.MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
+                            MeshAddRect(surfaceTool, vertRect, uvRect, StartIndex);
                         StartIndex += 4;
                     }
                     break;
@@ -1259,7 +1313,10 @@ namespace FairyGUI
                 {
                     for (int cx = 0; cx < 4; cx++)
                     {
-                        surfaceTool.SetUV(new Vector2(gridTexX[cx], gridTexY[cy]));
+                        Vector2 uv = new Vector2(gridTexX[cx], gridTexY[cy]);
+                        if (_rotateUV)
+                            uv = RotateUV(uv);
+                        surfaceTool.SetUV(uv);
                         surfaceTool.AddVertex(new Vector3(gridX[cx] / _textureScale.X, gridY[cy] / _textureScale.Y, 0));
                         vertexCount++;
                     }
@@ -1296,7 +1353,7 @@ namespace FairyGUI
                         drawRect.Y /= _textureScale.Y;
                         drawRect.width /= _textureScale.X;
                         drawRect.height /= _textureScale.Y;
-                        ToolSet.MeshAddRect(surfaceTool, drawRect, texRect, vertexCount);
+                        MeshAddRect(surfaceTool, drawRect, texRect, vertexCount);
                         vertexCount += 4;
                     }
                 }
@@ -1331,7 +1388,7 @@ namespace FairyGUI
                     drawRect.width /= _textureScale.X;
                     drawRect.height /= _textureScale.Y;
 
-                    ToolSet.MeshAddRect(surfaceTool, drawRect, uvTmp, StartIndex);
+                    MeshAddRect(surfaceTool, drawRect, uvTmp, StartIndex);
                     StartIndex += 4;
                 }
             }

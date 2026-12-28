@@ -31,7 +31,15 @@ namespace FairyGUI
         }
 
         /// <summary>
-        /// 
+        /// 底层动画显示对象（对应 Laya 版 GMovieClip.movieClip）。
+        /// </summary>
+        public MovieClip movieClip
+        {
+            get { return _content; }
+        }
+
+        /// <summary>
+        ///
         /// </summary>
         public bool playing
         {
@@ -165,6 +173,48 @@ namespace FairyGUI
             _content.frames = contentItem.frames;
 
             SetSize(sourceWidth, sourceHeight);
+        }
+
+        public override object GetProp(int index)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    return this.color;
+                case ObjectPropID.Playing:
+                    return this.playing;
+                case ObjectPropID.Frame:
+                    return this.frame;
+                case ObjectPropID.TimeScale:
+                    return this.timeScale;
+                default:
+                    return base.GetProp(index);
+            }
+        }
+
+        public override void SetProp(int index, object value)
+        {
+            switch ((ObjectPropID)index)
+            {
+                case ObjectPropID.Color:
+                    this.color = (Color)value;
+                    break;
+                case ObjectPropID.Playing:
+                    this.playing = (bool)value;
+                    break;
+                case ObjectPropID.Frame:
+                    this.frame = (int)value;
+                    break;
+                case ObjectPropID.TimeScale:
+                    this.timeScale = (float)value;
+                    break;
+                case ObjectPropID.DeltaTime:
+                    this.Advance((float)value);
+                    break;
+                default:
+                    base.SetProp(index, value);
+                    break;
+            }
         }
 
         override public void Setup_BeforeAdd(ByteBuffer buffer, int beginPos)

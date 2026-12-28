@@ -355,7 +355,7 @@ namespace FairyGUI
         /// <summary>
         /// 
         /// </summary>
-        public void Show()
+        public virtual void Show()
         {
             Show(null, PopupDirection.Auto);
         }
@@ -364,7 +364,7 @@ namespace FairyGUI
         /// 
         /// </summary>
         /// <param name="target"></param>
-        public void Show(GObject target)
+        public virtual void Show(GObject target)
         {
             Show(target, PopupDirection.Auto, null);
         }

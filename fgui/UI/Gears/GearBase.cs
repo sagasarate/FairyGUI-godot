@@ -8,6 +8,24 @@ namespace FairyGUI
     abstract public class GearBase
     {
         public static bool disableAllTweenEffect = false;
+        public static bool enableStateUpdateEvent = false;
+
+        /// <summary>
+        /// 状态写回事件负载。对应 Laya 版 GEAR_STATE_UPDATE 的参数 [gear, pageId, value]。
+        /// </summary>
+        public class StateUpdateEvent
+        {
+            public GearBase Gear;
+            public string PageId;
+            public object Value;
+
+            public StateUpdateEvent(GearBase gear, string pageId, object value)
+            {
+                Gear = gear;
+                PageId = pageId;
+                Value = value;
+            }
+        }
 
         protected GObject _owner;
         protected Controller _controller;
@@ -16,6 +34,32 @@ namespace FairyGUI
         public GearBase(GObject owner)
         {
             _owner = owner;
+        }
+
+        /// <summary>
+        /// 按索引创建对应类型的齿轮（对应 Laya 版 GearBase.create）。
+        /// </summary>
+        public static GearBase Create(GObject owner, int index)
+        {
+            switch (index)
+            {
+                case 0: return new GearDisplay(owner);
+                case 1: return new GearXY(owner);
+                case 2: return new GearSize(owner);
+                case 3: return new GearLook(owner);
+                case 4: return new GearColor(owner);
+                case 5: return new GearAnimation(owner);
+                case 6: return new GearText(owner);
+                case 7: return new GearIcon(owner);
+                case 8: return new GearDisplay2(owner);
+                case 9: return new GearFontSize(owner);
+                default: throw new System.Exception("FairyGUI: invalid gear index!");
+            }
+        }
+
+        public GObject owner
+        {
+            get { return _owner; }
         }
 
         public void Dispose()
@@ -146,6 +190,15 @@ namespace FairyGUI
 
         virtual public void UpdateFromRelations(float dx, float dy)
         {
+        }
+
+        /// <summary>
+        /// 属性变化写回齿轮后派发状态事件（编辑器用于同步 XML 模型）。
+        /// </summary>
+        protected void FireStateUpdate(object value)
+        {
+            if (enableStateUpdateEvent)
+                _owner.DispatchEvent("onGearStateUpdate", new StateUpdateEvent(this, _controller.selectedPageId, value));
         }
 
         abstract protected void AddStatus(string pageId, ByteBuffer buffer);

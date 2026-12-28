@@ -15,6 +15,7 @@ namespace FairyGUI
         public static ScrollPane draggingPane { get; private set; }
 
         ScrollType _scrollType;
+        ScrollBarDisplayType _scrollBarDisplayType;
         float _scrollStep;
         float _decelerationRate;
         Margin _scrollBarMargin;
@@ -163,6 +164,7 @@ namespace FairyGUI
                 else
                     scrollBarDisplay = UIConfig.defaultScrollBarDisplay;
             }
+            _scrollBarDisplayType = scrollBarDisplay;
 
             if (scrollBarDisplay != ScrollBarDisplayType.Hidden)
             {
@@ -313,20 +315,71 @@ namespace FairyGUI
             get { return _vtScrollBar; }
         }
 
+        /// <summary>纯代码替换滚动条（编辑器构建时使用）。</summary>
+        public void SetScrollBar(GScrollBar bar, bool vertical)
+        {
+            if (vertical)
+            {
+                if (_vtScrollBar != null) _vtScrollBar.Dispose();
+                _vtScrollBar = bar;
+                if (_vtScrollBar != null)
+                {
+                    _vtScrollBar.SetScrollPane(this, true);
+                    _owner.AddInternalChild(_vtScrollBar, false);
+                }
+            }
+            else
+            {
+                if (_hzScrollBar != null) _hzScrollBar.Dispose();
+                _hzScrollBar = bar;
+                if (_hzScrollBar != null)
+                {
+                    _hzScrollBar.SetScrollPane(this, false);
+                    _owner.AddInternalChild(_hzScrollBar, false);
+                }
+            }
+        }
+
         /// <summary>
         /// 
         /// </summary>
         public GComponent header
         {
             get { return _header; }
+            set
+            {
+                if (_header != null)
+                {
+                    _header.Dispose();
+                    _header = null;
+                }
+                if (value != null)
+                {
+                    _header = value;
+                    _refreshBarAxis = (_scrollType == ScrollType.Both || _scrollType == ScrollType.Vertical) ? 1 : 0;
+                }
+            }
         }
 
         /// <summary>
-        /// 
+        ///
         /// </summary>
         public GComponent footer
         {
             get { return _footer; }
+            set
+            {
+                if (_footer != null)
+                {
+                    _footer.Dispose();
+                    _footer = null;
+                }
+                if (value != null)
+                {
+                    _footer = value;
+                    _refreshBarAxis = (_scrollType == ScrollType.Both || _scrollType == ScrollType.Vertical) ? 1 : 0;
+                }
+            }
         }
 
         /// <summary>
@@ -377,6 +430,116 @@ namespace FairyGUI
                 if (_scrollStep == 0)
                     _scrollStep = UIConfig.defaultScrollStep;
             }
+        }
+
+        /// <summary>
+        /// 滚动类型。
+        /// </summary>
+        public ScrollType scrollType
+        {
+            get { return _scrollType; }
+            set
+            {
+                _scrollType = value;
+                if (_header != null || _footer != null)
+                    _refreshBarAxis = (value == ScrollType.Both || value == ScrollType.Vertical) ? 1 : 0;
+            }
+        }
+
+        /// <summary>
+        /// 滚动条显示方式。
+        /// </summary>
+        public ScrollBarDisplayType scrollBarDisplayType
+        {
+            get { return _scrollBarDisplayType; }
+            set
+            {
+                _scrollBarDisplayType = value == ScrollBarDisplayType.Default ? UIConfig.defaultScrollBarDisplay : value;
+                if (_scrollBarDisplayType == ScrollBarDisplayType.Hidden)
+                {
+                    _mouseWheelEnabled = false;
+                    if (_vtScrollBar != null)
+                    {
+                        _vtScrollBar.Dispose();
+                        _vtScrollBar = null;
+                    }
+                    if (_hzScrollBar != null)
+                    {
+                        _hzScrollBar.Dispose();
+                        _hzScrollBar = null;
+                    }
+                    return;
+                }
+
+                _scrollBarDisplayAuto = _scrollBarDisplayType == ScrollBarDisplayType.Auto;
+                if (_vtScrollBar != null)
+                    _vtScrollBar.displayObject.visible = !_scrollBarDisplayAuto;
+                if (_hzScrollBar != null)
+                    _hzScrollBar.displayObject.visible = !_scrollBarDisplayAuto;
+            }
+        }
+
+        /// <summary>
+        /// 滚动条边距。
+        /// </summary>
+        public Margin scrollBarMargin
+        {
+            get { return _scrollBarMargin; }
+            set { _scrollBarMargin = value; }
+        }
+
+        /// <summary>
+        /// 滚动条是否显示在左侧/顶部。
+        /// </summary>
+        public bool displayOnLeft
+        {
+            get { return _displayOnLeft; }
+            set { _displayOnLeft = value; }
+        }
+
+        /// <summary>
+        /// 是否按需显示滚动条。
+        /// </summary>
+        public bool displayInDemand
+        {
+            get { return _displayInDemand; }
+            set { _displayInDemand = value; }
+        }
+
+        /// <summary>
+        /// 是否启用惯性。
+        /// </summary>
+        public bool inertia
+        {
+            get { return !_inertiaDisabled; }
+            set { _inertiaDisabled = !value; }
+        }
+
+        /// <summary>
+        /// 是否裁剪容器。
+        /// </summary>
+        public bool containerClip
+        {
+            get { return !_maskDisabled; }
+            set { _maskDisabled = !value; }
+        }
+
+        /// <summary>
+        /// 滚动条是否浮动。
+        /// </summary>
+        public bool floating
+        {
+            get { return _floating; }
+            set { _floating = value; }
+        }
+
+        /// <summary>
+        /// 是否裁剪外边距。
+        /// </summary>
+        public bool clipMargin
+        {
+            get { return !_dontClipMargin; }
+            set { _dontClipMargin = !value; }
         }
 
         /// <summary>

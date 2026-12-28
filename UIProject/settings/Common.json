@@ -1,16 +1,25 @@
 {
-	"buttonClickSound":"",
-	"colorScheme":["自定义颜色 #FF0000"],
-	"font":"宋体",
-	"fontScheme":["Default font"],
-	"fontSize":12,
-	"fontSizeScheme":["自定义字体大小 30"],
-	"pivot":"default",
-	"scrollBars":{
-		"defaultDisplay":"visible",
-		"horizontal":"ui://9leh0eyfi3s65i",
-		"vertical":"ui://9leh0eyfi3s65w"
-	},
-	"textColor":"#000000",
-	"tipsRes":""
+  "font": "Microsoft YaHei",
+  "fontSize": 12,
+  "textColor": "#000000",
+  "fontAdjustment": false,
+  "colorScheme": [
+    "自定义颜色 #FF0000"
+  ],
+  "fontSizeScheme": [
+    "自定义字体大小 30"
+  ],
+  "fontScheme": [
+    "Default font"
+  ],
+  "scrollBars": {
+    "horizontal": "ui://9leh0eyfi3s65i",
+    "vertical": "ui://9leh0eyfi3s65w",
+    "defaultDisplay": "visible"
+  },
+  "tipsRes": "",
+  "buttonClickSound": "",
+  "pivot": "default",
+  "listClearOnPublish": false,
+  "fileName": "Common"
 }

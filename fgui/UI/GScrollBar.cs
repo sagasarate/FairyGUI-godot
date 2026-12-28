@@ -96,6 +96,31 @@ namespace FairyGUI
             }
         }
 
+        public override void DisposeExtension()
+        {
+            if (_grip != null)
+            {
+                _grip.Dispose();
+                _grip = null;
+            }
+            if (_arrowButton1 != null)
+            {
+                _arrowButton1.Dispose();
+                _arrowButton1 = null;
+            }
+            if (_arrowButton2 != null)
+            {
+                _arrowButton2.Dispose();
+                _arrowButton2 = null;
+            }
+            if (_bar != null)
+            {
+                _bar.Dispose();
+                _bar = null;
+            }
+            _target = null;
+        }
+
         override protected void ConstructExtension(ByteBuffer buffer)
         {
             buffer.Seek(0, 6);
@@ -223,5 +248,53 @@ namespace FairyGUI
                     _target.ScrollRight(4, false);
             }
         }
-    }
+    
+        /// <summary>
+        /// 是否固定 grip 尺寸。
+        /// </summary>
+        public bool fixedGripSize
+        {
+            get { return _fixedGripSize; }
+            set { _fixedGripSize = value; }
+        }
+
+        /// <summary>
+        /// 纯代码创建滚动条后调用：绑定 grip/bar/箭头按钮。
+        /// 对应 Laya 版 fgui 的 GScrollBar.initExtension。
+        /// </summary>
+        public bool InitializeExtension(bool isDeaf = false)
+        {
+            _grip = GetChild("grip");
+            if (_grip == null)
+            {
+                GD.PushError("GScrollBar: 需要定义 grip");
+                return false;
+            }
+
+            _bar = GetChild("bar");
+            if (_bar == null)
+            {
+                GD.PushError("GScrollBar: 需要定义 bar");
+                return false;
+            }
+
+            _arrowButton1 = GetChild("arrow1");
+            _arrowButton2 = GetChild("arrow2");
+
+            if (!isDeaf)
+            {
+                _grip.onTouchBegin.Add(__gripTouchBegin);
+                _grip.onTouchMove.Add(__gripTouchMove);
+                _grip.onTouchEnd.Add(__gripTouchEnd);
+                onTouchBegin.Add(__touchBegin);
+                if (_arrowButton1 != null)
+                    _arrowButton1.onTouchBegin.Add(__arrowButton1Click);
+                if (_arrowButton2 != null)
+                    _arrowButton2.onTouchBegin.Add(__arrowButton2Click);
+            }
+
+            return true;
+        }
+
+}
 }
